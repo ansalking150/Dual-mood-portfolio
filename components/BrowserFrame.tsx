@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { LockIcon } from "./Icons";
 
 interface BrowserFrameProps {
@@ -19,6 +19,31 @@ export function BrowserFrame({
   priority = false,
 }: BrowserFrameProps) {
   const [failed, setFailed] = useState(false);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+
+  // Compute exact GPU translateY travel distance for tall full-page screenshots
+  const updatePanDistance = useCallback(() => {
+    const vp = viewportRef.current;
+    const img = imgRef.current;
+    if (!vp || !img || !img.naturalWidth || !img.naturalHeight) return;
+    const vpWidth = vp.clientWidth;
+    const vpHeight = vp.clientHeight;
+    if (!vpWidth || !vpHeight) return;
+
+    const renderedHeight = (img.naturalHeight / img.naturalWidth) * vpWidth;
+    const travel = Math.min(0, Math.round(vpHeight - renderedHeight));
+    img.style.setProperty("--pan-y", `${travel}px`);
+  }, []);
+
+  useEffect(() => {
+    const vp = viewportRef.current;
+    if (!vp) return;
+    updatePanDistance();
+    const ro = new ResizeObserver(() => updatePanDistance());
+    ro.observe(vp);
+    return () => ro.disconnect();
+  }, [updatePanDistance]);
 
   return (
     <div
@@ -69,7 +94,7 @@ export function BrowserFrame({
         <div className="flex justify-end">
           {featured ? (
             <span
-              className="hidden sm:inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em]"
+              className="hidden items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] sm:inline-flex"
               style={{ color: "var(--live-ink)" }}
             >
               <span
@@ -82,8 +107,11 @@ export function BrowserFrame({
         </div>
       </div>
 
-      {/* 16:10 screenshot viewport — does not move on card hover */}
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--bg-soft)]">
+      {/* 16:10 screenshot viewport — pans smoothly top-to-bottom on card hover/focus */}
+      <div
+        ref={viewportRef}
+        className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--bg-soft)]"
+      >
         {failed ? (
           <div className="flex h-full w-full items-center justify-center bg-[var(--bg-soft)]">
             <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">
@@ -92,6 +120,7 @@ export function BrowserFrame({
           </div>
         ) : (
           <img
+            ref={imgRef}
             src={image}
             alt={imageAlt}
             width={1440}
@@ -99,8 +128,9 @@ export function BrowserFrame({
             loading={priority ? "eager" : "lazy"}
             decoding={priority ? "sync" : "async"}
             fetchPriority={priority ? "high" : "auto"}
+            onLoad={updatePanDistance}
             onError={() => setFailed(true)}
-            className="block h-full w-full object-cover object-top select-none"
+            className="preview-pan-img block min-h-full w-full h-auto object-cover object-top select-none"
           />
         )}
       </div>

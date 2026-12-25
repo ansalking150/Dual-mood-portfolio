@@ -8,7 +8,7 @@ export function AboutSection() {
       <section
         id="about"
         aria-labelledby="about-heading"
-        className="relative z-10 mx-auto w-full max-w-[1240px] px-5 sm:px-[40px] pt-[108px] md:pt-[132px]"
+        className="site-container relative z-10 scroll-mt-4 pt-[108px] md:pt-[132px]"
       >
         <Reveal>
           <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
@@ -77,7 +77,7 @@ export function AboutSection() {
             </Reveal>
           </div>
 
-          {/* Three-column stack table */}
+          {/* Three-column stack table (stays solid) */}
           <Reveal delayIndex={1}>
             <div className="grid grid-cols-1 border-t border-b border-[var(--line)] sm:grid-cols-3 sm:divide-x sm:divide-[var(--line)]">
               {STACK_COLUMNS.map((col, colIdx) => (
@@ -112,7 +112,7 @@ export function AboutSection() {
       {/* 04. Also on record */}
       <section
         aria-labelledby="record-heading"
-        className="relative z-10 mx-auto w-full max-w-[1240px] px-5 sm:px-[40px] pt-[108px] md:pt-[132px]"
+        className="site-container relative z-10 pt-[108px] md:pt-[132px]"
       >
         <Reveal>
           <div className="mb-8 flex items-baseline gap-3">
@@ -131,7 +131,10 @@ export function AboutSection() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {CREDENTIALS.map((cred, idx) => (
             <Reveal key={`${cred.issuer}-${cred.title}`} delayIndex={idx}>
-              <div className="h-full rounded-[16px] border border-[var(--line)] bg-[var(--card)] px-5 py-5">
+              <div
+                data-cursor="surface"
+                className="h-full rounded-[16px] border border-[var(--line)] bg-[var(--card)] px-5 py-5"
+              >
                 <p className="font-mono text-[9.5px] uppercase tracking-[0.16em] text-[var(--accent)]">
                   {cred.issuer}
                 </p>

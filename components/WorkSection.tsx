@@ -1,5 +1,6 @@
 import { BrowserFrame } from "./BrowserFrame";
 import { ArrowUpRightIcon } from "./Icons";
+import { LiquidGlass } from "./LiquidGlass";
 import { Reveal } from "./MotionPrimitives";
 import { FEATURED_PROJECT, GRID_PROJECTS } from "./data";
 
@@ -8,7 +9,7 @@ export function WorkSection() {
     <section
       id="work"
       aria-labelledby="work-heading"
-      className="relative z-10 mx-auto w-full max-w-[1240px] px-5 sm:px-[40px] pt-[108px] md:pt-[132px]"
+      className="site-container relative z-10 scroll-mt-4 pt-[108px] md:pt-[132px]"
     >
       {/* Section Header */}
       <Reveal>
@@ -31,12 +32,13 @@ export function WorkSection() {
         </div>
       </Reveal>
 
-      {/* Featured Project: Tareeq */}
+      {/* Featured Project: Tareeq (solid card; Liquid Glass arrow button) */}
       <Reveal delayIndex={1}>
         <a
           href={FEATURED_PROJECT.url}
           target="_blank"
           rel="noopener"
+          data-cursor="card"
           className="work-card group block rounded-[26px] border border-[var(--line)] bg-[var(--card)] p-[14px]"
         >
           <BrowserFrame
@@ -67,12 +69,18 @@ export function WorkSection() {
                 </h3>
               </div>
 
-              <span
+              <LiquidGlass
+                as="span"
+                variant="control"
+                radius={999}
+                bezelWidth={12}
+                refractionScale={26}
                 aria-hidden="true"
-                className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full border border-[var(--line-strong)] bg-[var(--card-2)] text-[var(--ink-2)] transition-colors duration-150 group-hover:border-[var(--accent)] group-hover:bg-[var(--accent)] group-hover:text-[var(--accent-ink)]"
+                data-cursor="magnetic"
+                className="flex h-[46px] w-[46px] shrink-0 items-center justify-center text-[var(--ink-2)] transition-colors duration-150"
               >
-                <ArrowUpRightIcon className="h-[17px] w-[17px]" />
-              </span>
+                <ArrowUpRightIcon className="relative z-10 h-[17px] w-[17px]" />
+              </LiquidGlass>
             </div>
 
             <p className="mt-3 max-w-[660px] text-[15px] leading-[1.65] text-[var(--muted)]">
@@ -83,6 +91,7 @@ export function WorkSection() {
               {FEATURED_PROJECT.chips.map((chip) => (
                 <li
                   key={chip}
+                  data-cursor="magnetic"
                   className="rounded-full border px-3 py-1 font-mono text-[9.5px] uppercase tracking-[0.14em]"
                   style={{
                     backgroundColor: "var(--chip-bg)",
@@ -98,7 +107,7 @@ export function WorkSection() {
         </a>
       </Reveal>
 
-      {/* Three-column grid (1 col below 1100px) */}
+      {/* Three-column grid (1 col below 1100px; solid cards, Liquid Glass arrow buttons) */}
       <div className="mt-5 grid grid-cols-1 gap-5 min-[1100px]:grid-cols-3">
         {GRID_PROJECTS.map((project, idx) => (
           <Reveal key={project.id} delayIndex={idx} className="h-full">
@@ -106,6 +115,7 @@ export function WorkSection() {
               href={project.url}
               target="_blank"
               rel="noopener"
+              data-cursor="card"
               className="work-card group flex h-full flex-col rounded-[24px] border border-[var(--line)] bg-[var(--card)] p-[12px]"
             >
               <BrowserFrame
@@ -125,12 +135,18 @@ export function WorkSection() {
                     </h3>
                   </div>
 
-                  <span
+                  <LiquidGlass
+                    as="span"
+                    variant="control"
+                    radius={999}
+                    bezelWidth={10}
+                    refractionScale={24}
                     aria-hidden="true"
-                    className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full border border-[var(--line-strong)] bg-[var(--card-2)] text-[var(--ink-2)] transition-colors duration-150 group-hover:border-[var(--accent)] group-hover:bg-[var(--accent)] group-hover:text-[var(--accent-ink)]"
+                    data-cursor="magnetic"
+                    className="flex h-[38px] w-[38px] shrink-0 items-center justify-center text-[var(--ink-2)] transition-colors duration-150"
                   >
-                    <ArrowUpRightIcon className="h-[15px] w-[15px]" />
-                  </span>
+                    <ArrowUpRightIcon className="relative z-10 h-[15px] w-[15px]" />
+                  </LiquidGlass>
                 </div>
 
                 <p className="mt-3 text-[13.5px] leading-[1.58] text-[var(--muted)]">
@@ -144,6 +160,7 @@ export function WorkSection() {
                   {project.chips.map((chip) => (
                     <li
                       key={chip}
+                      data-cursor="magnetic"
                       className="rounded-full border px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.13em]"
                       style={{
                         backgroundColor: "var(--chip-bg)",

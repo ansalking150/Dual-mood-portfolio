@@ -4,7 +4,7 @@ export function AlsoShippedSection() {
   return (
     <section
       aria-labelledby="shipped-heading"
-      className="relative z-10 mx-auto w-full max-w-[1240px] px-5 sm:px-[40px] pt-[108px] md:pt-[132px]"
+      className="site-container relative z-10 pt-[108px] md:pt-[132px]"
     >
       <Reveal>
         <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
@@ -28,7 +28,10 @@ export function AlsoShippedSection() {
 
       <div className="border-t border-[var(--line)]">
         <Reveal delayIndex={0}>
-          <div className="grid grid-cols-1 items-start gap-2.5 border-b border-[var(--line)] px-3 py-[26px] transition-colors duration-150 hover:bg-[var(--accent-soft)] md:grid-cols-[56px_minmax(220px,0.85fr)_1fr_auto] md:items-center md:gap-6">
+          <div
+            data-cursor="surface"
+            className="grid grid-cols-1 items-start gap-2.5 rounded-[14px] border-b border-[var(--line)] px-3 py-[26px] transition-colors duration-150 hover:bg-[var(--accent-soft)] md:grid-cols-[56px_minmax(220px,0.85fr)_1fr_auto] md:items-center md:gap-6"
+          >
             <span className="font-mono text-[10.5px] tracking-[0.16em] text-[var(--muted)]">
               01
             </span>
@@ -38,7 +41,7 @@ export function AlsoShippedSection() {
             <p className="text-[14px] leading-[1.55] text-[var(--muted)]">
               Management system for an academy: courses, attendance and fees.
             </p>
-            <div className="pt-1 md:pt-0 md:justify-self-end">
+            <div className="pt-1 md:justify-self-end md:pt-0">
               <span className="inline-block rounded-full border border-[var(--line)] px-3 py-1 font-mono text-[9.5px] uppercase tracking-[0.16em] text-[var(--ink-2)]">
                 NEXT.JS
               </span>
@@ -47,7 +50,10 @@ export function AlsoShippedSection() {
         </Reveal>
 
         <Reveal delayIndex={1}>
-          <div className="grid grid-cols-1 items-start gap-2.5 border-b border-[var(--line)] px-3 py-[26px] transition-colors duration-150 hover:bg-[var(--accent-soft)] md:grid-cols-[56px_minmax(220px,0.85fr)_1fr_auto] md:items-center md:gap-6">
+          <div
+            data-cursor="surface"
+            className="grid grid-cols-1 items-start gap-2.5 rounded-[14px] border-b border-[var(--line)] px-3 py-[26px] transition-colors duration-150 hover:bg-[var(--accent-soft)] md:grid-cols-[56px_minmax(220px,0.85fr)_1fr_auto] md:items-center md:gap-6"
+          >
             <span className="font-mono text-[10.5px] tracking-[0.16em] text-[var(--muted)]">
               02
             </span>
@@ -61,7 +67,7 @@ export function AlsoShippedSection() {
               </span>
               ), same stack, same client.
             </p>
-            <div className="pt-1 md:pt-0 md:justify-self-end">
+            <div className="pt-1 md:justify-self-end md:pt-0">
               <span className="inline-block rounded-full border border-[var(--line)] px-3 py-1 font-mono text-[9.5px] uppercase tracking-[0.16em] text-[var(--ink-2)]">
                 NEXT.JS
               </span>

@@ -1,22 +1,32 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { GitHubIcon, LinkedInIcon, MoonIcon, SunIcon } from "./Icons";
+import { LiquidGlass } from "./LiquidGlass";
+import { NavLiquidLens } from "./NavLiquidLens";
 import { LINKS } from "./data";
 
 type Theme = "dark" | "light";
 
+type DocumentWithViewTransition = Document & {
+  startViewTransition?: (callback: () => void) => {
+    ready: Promise<void>;
+    finished: Promise<void>;
+  };
+};
+
 export function Navbar() {
   const [theme, setTheme] = useState<Theme>("dark");
-  const navRef = useRef<HTMLElement | null>(null);
+  const [lensActive, setLensActive] = useState(false);
 
+  // Sync theme on mount + respect prefers-color-scheme only when user never chose
   useEffect(() => {
     const current = document.documentElement.getAttribute("data-theme");
     if (current === "light" || current === "dark") {
       setTheme(current);
     }
 
-    // Respect prefers-color-scheme changes only when the user has never chosen
     const mq = window.matchMedia("(prefers-color-scheme: light)");
     const onSchemeChange = (e: MediaQueryListEvent) => {
       try {
@@ -29,48 +39,76 @@ export function Navbar() {
       setTheme(next);
     };
     mq.addEventListener("change", onSchemeChange);
-
-    // Smoothly transition nav backdrop blur from 12px to 28px across first 120px of scroll
-    let rafId = 0;
-    const updateBlur = () => {
-      rafId = 0;
-      const el = navRef.current;
-      if (!el) return;
-      const progress = Math.min(1, Math.max(0, window.scrollY / 120));
-      const blurPx = 12 + progress * 16;
-      el.style.setProperty("--nav-blur", `${blurPx.toFixed(1)}px`);
-    };
-
-    const onScroll = () => {
-      if (!rafId) {
-        rafId = window.requestAnimationFrame(updateBlur);
-      }
-    };
-
-    updateBlur();
-    window.addEventListener("scroll", onScroll, { passive: true });
-
-    return () => {
-      mq.removeEventListener("change", onSchemeChange);
-      window.removeEventListener("scroll", onScroll);
-      if (rafId) window.cancelAnimationFrame(rafId);
-    };
+    return () => mq.removeEventListener("change", onSchemeChange);
   }, []);
 
-  const applyTheme = (next: Theme) => {
+  // View Transitions circular reveal from the toggle (450ms) with colour-fade fallback
+  const applyTheme = (
+    next: Theme,
+    event: React.MouseEvent<HTMLButtonElement>
+  ) => {
     if (next === theme) return;
     const root = document.documentElement;
-    root.classList.add("theme-transition");
-    root.setAttribute("data-theme", next);
-    setTheme(next);
+
     try {
       localStorage.setItem("theme", next);
     } catch {
       // Ignore storage restrictions
     }
-    window.setTimeout(() => {
-      root.classList.remove("theme-transition");
-    }, 220);
+
+    const doc = document as DocumentWithViewTransition;
+    const prefersReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    if (!doc.startViewTransition || prefersReduced) {
+      if (!prefersReduced) {
+        root.classList.add("theme-transition");
+      }
+      root.setAttribute("data-theme", next);
+      setTheme(next);
+      if (!prefersReduced) {
+        window.setTimeout(() => {
+          root.classList.remove("theme-transition");
+        }, 220);
+      }
+      return;
+    }
+
+    const btnRect = event.currentTarget.getBoundingClientRect();
+    const x = btnRect.left + btnRect.width * 0.5;
+    const y = btnRect.top + btnRect.height * 0.5;
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    );
+
+    const transition = doc.startViewTransition(() => {
+      flushSync(() => {
+        root.setAttribute("data-theme", next);
+        setTheme(next);
+      });
+    });
+
+    transition.ready
+      .then(() => {
+        root.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${endRadius}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 450,
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+            pseudoElement: "::view-transition-new(root)",
+          }
+        );
+      })
+      .catch(() => {
+        // Gracefully ignore aborted transition
+      });
   };
 
   return (
@@ -81,161 +119,148 @@ export function Navbar() {
         className="fixed top-0 left-0 right-0 z-[60] h-[2px] bg-[var(--accent)]"
       />
 
-      <header className="fixed top-[22px] left-0 right-0 z-50 flex justify-center px-3 sm:px-[28px] pointer-events-none">
-        <nav
-          ref={navRef}
-          aria-label="Primary navigation"
-          className="pointer-events-auto flex h-[62px] w-full max-w-[1240px] items-center justify-between rounded-full border border-[var(--glass-line)] px-4 sm:px-6"
-          style={{
-            backgroundColor: "var(--glass)",
-            backdropFilter: "blur(var(--nav-blur, 12px)) saturate(180%)",
-            WebkitBackdropFilter: "blur(var(--nav-blur, 12px)) saturate(180%)",
-            boxShadow:
-              "inset 0 1px 0 var(--nav-inset), var(--nav-shadow)",
-          }}
-        >
-          {/* Left: Accent dot + wordmark + divider + role */}
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <a
-              href="#top"
-              className="flex items-center gap-2.5 rounded-full py-1 focus-visible:outline-offset-4"
+      {/* Uses the EXACT same .site-container as every section on the page */}
+      <header className="pointer-events-none fixed top-[22px] left-0 right-0 z-50">
+        <div className="site-container">
+          <div
+            className="nav-scale-shell"
+            data-lens-active={lensActive ? "true" : "false"}
+          >
+            <LiquidGlass
+              as="nav"
+              variant="nav"
+              radius={999}
+              refractionScale={35}
+              aria-label="Primary navigation"
+              className="pointer-events-auto flex h-[62px] w-full items-center justify-between overflow-visible px-4 sm:px-6"
             >
-              <span
-                aria-hidden="true"
-                className="h-[9px] w-[9px] shrink-0 rounded-full bg-[var(--accent)]"
-                style={{ boxShadow: "var(--dot-glow)" }}
-              />
-              <span className="font-heading text-[15px] font-semibold tracking-[-0.015em] text-[var(--ink)] whitespace-nowrap">
-                Anas Ahmed
-              </span>
-            </a>
+              {/* Left: Accent dot + wordmark + divider + role */}
+              <div className="relative z-10 flex min-w-0 items-center gap-2.5 sm:gap-3">
+                <a
+                  href="#top"
+                  className="flex items-center gap-2.5 rounded-full py-1 focus-visible:outline-offset-4"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="h-[9px] w-[9px] shrink-0 rounded-full bg-[var(--accent)]"
+                    style={{ boxShadow: "var(--dot-glow)" }}
+                  />
+                  <span className="whitespace-nowrap font-heading text-[15px] font-semibold tracking-[-0.015em] text-[var(--ink)]">
+                    Anas Ahmed
+                  </span>
+                </a>
 
-            <span
-              aria-hidden="true"
-              className="hidden sm:block h-4 w-px bg-[var(--line-strong)]"
-            />
-            <span className="hidden sm:inline font-mono text-[9.5px] uppercase tracking-[0.16em] text-[var(--muted)] whitespace-nowrap">
-              FRONT-END
-            </span>
+                <span
+                  aria-hidden="true"
+                  className="hidden h-4 w-px bg-[var(--line-strong)] sm:block"
+                />
+                <span className="hidden whitespace-nowrap font-mono text-[9.5px] uppercase tracking-[0.16em] text-[var(--ink-2)] sm:inline">
+                  FRONT-END
+                </span>
+              </div>
+
+              {/* Center: iOS 26 Nav Liquid Lens (Section 2A) */}
+              <NavLiquidLens onLensActiveChange={setLensActive} />
+
+              {/* Right: Social icons + Liquid Glass Theme toggle + Availability pill */}
+              <div className="relative z-10 flex items-center gap-1.5 sm:gap-2.5">
+                <a
+                  href={LINKS.github}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="GitHub profile"
+                  title="GitHub"
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink-2)] transition-colors duration-150 hover:bg-[var(--accent-soft)] hover:text-[var(--ink)]"
+                >
+                  <GitHubIcon className="h-4 w-4" />
+                </a>
+
+                <a
+                  href={LINKS.linkedin}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="LinkedIn profile"
+                  title="LinkedIn"
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink-2)] transition-colors duration-150 hover:bg-[var(--accent-soft)] hover:text-[var(--ink)]"
+                >
+                  <LinkedInIcon className="h-4 w-4" />
+                </a>
+
+                {/* Liquid Glass segmented theme toggle: 30x26 each */}
+                <LiquidGlass
+                  variant="default"
+                  radius={999}
+                  refraction={false}
+                  role="group"
+                  aria-label="Theme switcher"
+                  className="ml-0.5 inline-flex items-center p-[3px]"
+                >
+                  <button
+                    type="button"
+                    onClick={(e) => applyTheme("light", e)}
+                    aria-label="Switch to light mode"
+                    aria-pressed={theme === "light"}
+                    title="Light mode"
+                    className={`relative z-10 flex h-[26px] w-[30px] items-center justify-center rounded-full transition-colors duration-150 ${
+                      theme === "light"
+                        ? "text-[var(--ink)]"
+                        : "text-[var(--muted)] hover:text-[var(--ink-2)]"
+                    }`}
+                    style={
+                      theme === "light"
+                        ? {
+                            backgroundColor: "var(--toggle-active-bg)",
+                            boxShadow: "var(--toggle-active-shadow)",
+                          }
+                        : undefined
+                    }
+                  >
+                    <SunIcon className="h-[13px] w-[13px]" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={(e) => applyTheme("dark", e)}
+                    aria-label="Switch to dark mode"
+                    aria-pressed={theme === "dark"}
+                    title="Dark mode"
+                    className={`relative z-10 flex h-[26px] w-[30px] items-center justify-center rounded-full transition-colors duration-150 ${
+                      theme === "dark"
+                        ? "text-[var(--ink)]"
+                        : "text-[var(--muted)] hover:text-[var(--ink-2)]"
+                    }`}
+                    style={
+                      theme === "dark"
+                        ? {
+                            backgroundColor: "var(--toggle-active-bg)",
+                            boxShadow: "var(--toggle-active-shadow)",
+                          }
+                        : undefined
+                    }
+                  >
+                    <MoonIcon className="h-[13px] w-[13px]" />
+                  </button>
+                </LiquidGlass>
+
+                {/* Availability pill */}
+                <a
+                  href="#contact"
+                  className="hidden items-center gap-2.5 rounded-full border border-[var(--line)] px-3.5 py-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-[var(--ink)] transition-colors duration-150 hover:border-[var(--line-strong)] lg:inline-flex"
+                  style={{ backgroundColor: "var(--open-pill-bg)" }}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="relative flex h-[7px] w-[7px] items-center justify-center"
+                  >
+                    <span className="availability-pulse absolute inset-0 rounded-full bg-[var(--accent)]" />
+                    <span className="relative h-[6px] w-[6px] rounded-full bg-[var(--accent)]" />
+                  </span>
+                  <span>OPEN TO WORK</span>
+                </a>
+              </div>
+            </LiquidGlass>
           </div>
-
-          {/* Center: Section links */}
-          <div className="hidden md:flex items-center gap-7">
-            <a
-              href="#work"
-              className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)] transition-colors duration-150 hover:text-[var(--ink)] rounded-sm py-1"
-            >
-              WORK
-            </a>
-            <a
-              href="#about"
-              className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)] transition-colors duration-150 hover:text-[var(--ink)] rounded-sm py-1"
-            >
-              ABOUT
-            </a>
-            <a
-              href="#contact"
-              className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)] transition-colors duration-150 hover:text-[var(--ink)] rounded-sm py-1"
-            >
-              CONTACT
-            </a>
-          </div>
-
-          {/* Right: Social icons + Theme toggle + Availability pill */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5">
-            <a
-              href={LINKS.github}
-              target="_blank"
-              rel="noopener"
-              aria-label="GitHub profile"
-              title="GitHub"
-              className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink-2)] transition-colors duration-150 hover:bg-[var(--accent-soft)] hover:text-[var(--ink)]"
-            >
-              <GitHubIcon className="h-4 w-4" />
-            </a>
-
-            <a
-              href={LINKS.linkedin}
-              target="_blank"
-              rel="noopener"
-              aria-label="LinkedIn profile"
-              title="LinkedIn"
-              className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink-2)] transition-colors duration-150 hover:bg-[var(--accent-soft)] hover:text-[var(--ink)]"
-            >
-              <LinkedInIcon className="h-4 w-4" />
-            </a>
-
-            {/* Segmented theme toggle: 30x26 each */}
-            <div
-              role="group"
-              aria-label="Theme switcher"
-              className="ml-0.5 inline-flex items-center rounded-full border border-[var(--line)] p-[3px]"
-              style={{ backgroundColor: "var(--toggle-track)" }}
-            >
-              <button
-                type="button"
-                onClick={() => applyTheme("light")}
-                aria-label="Switch to light mode"
-                aria-pressed={theme === "light"}
-                title="Light mode"
-                className={`flex h-[26px] w-[30px] items-center justify-center rounded-full transition-colors duration-150 ${
-                  theme === "light"
-                    ? "text-[var(--ink)]"
-                    : "text-[var(--muted)] hover:text-[var(--ink-2)]"
-                }`}
-                style={
-                  theme === "light"
-                    ? {
-                        backgroundColor: "var(--toggle-active-bg)",
-                        boxShadow: "var(--toggle-active-shadow)",
-                      }
-                    : undefined
-                }
-              >
-                <SunIcon className="h-[13px] w-[13px]" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => applyTheme("dark")}
-                aria-label="Switch to dark mode"
-                aria-pressed={theme === "dark"}
-                title="Dark mode"
-                className={`flex h-[26px] w-[30px] items-center justify-center rounded-full transition-colors duration-150 ${
-                  theme === "dark"
-                    ? "text-[var(--ink)]"
-                    : "text-[var(--muted)] hover:text-[var(--ink-2)]"
-                }`}
-                style={
-                  theme === "dark"
-                    ? {
-                        backgroundColor: "var(--toggle-active-bg)",
-                        boxShadow: "var(--toggle-active-shadow)",
-                      }
-                    : undefined
-                }
-              >
-                <MoonIcon className="h-[13px] w-[13px]" />
-              </button>
-            </div>
-
-            {/* Availability pill */}
-            <a
-              href="#contact"
-              className="hidden lg:inline-flex items-center gap-2.5 rounded-full border border-[var(--line)] px-3.5 py-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-[var(--ink)] transition-colors duration-150 hover:border-[var(--line-strong)]"
-              style={{ backgroundColor: "var(--open-pill-bg)" }}
-            >
-              <span
-                aria-hidden="true"
-                className="relative flex h-[7px] w-[7px] items-center justify-center"
-              >
-                <span className="availability-pulse absolute inset-0 rounded-full bg-[var(--accent)]" />
-                <span className="relative h-[6px] w-[6px] rounded-full bg-[var(--accent)]" />
-              </span>
-              <span>OPEN TO WORK</span>
-            </a>
-          </div>
-        </nav>
+        </div>
       </header>
     </>
   );

@@ -1,3 +1,5 @@
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 export const LINKS = {
   tareeq: "https://tareeq-rouge.vercel.app/",
   pxstore: "https://www.1pxstore.com/",
@@ -44,7 +46,7 @@ export const FEATURED_PROJECT: ProjectItem = {
   chips: ["UI / UX", "Front-end", "React", "Leaflet", "Team project"],
   url: LINKS.tareeq,
   domain: "tareeq-rouge.vercel.app",
-  image: "/work/tareeq.png",
+  image: `${BASE_PATH}/work/tareeq.png`,
   imageAlt: "Tareeq accessibility map of Alexandria showing accessible places and filters",
   featured: true,
 };
@@ -59,7 +61,7 @@ export const GRID_PROJECTS: readonly ProjectItem[] = [
     chips: ["Client work", "E-commerce", "Ongoing"],
     url: LINKS.pxstore,
     domain: "www.1pxstore.com",
-    image: "/work/pxstore.png",
+    image: `${BASE_PATH}/work/pxstore.png`,
     imageAlt: "PX Store PlayStation e-commerce homepage for Egypt",
   },
   {
@@ -71,7 +73,7 @@ export const GRID_PROJECTS: readonly ProjectItem[] = [
     chips: ["Client work", "3D & motion", "Arabic-first"],
     url: LINKS.globaltex,
     domain: "www.global1tex.com",
-    image: "/work/globaltex.png",
+    image: `${BASE_PATH}/work/globaltex.png`,
     imageAlt: "GlobalTex Arabic-first uniform manufacturer website",
   },
   {
@@ -83,7 +85,7 @@ export const GRID_PROJECTS: readonly ProjectItem[] = [
     chips: ["Client work", "Bilingual", "Catalogue"],
     url: LINKS.hegazy,
     domain: "www.hegazytexgroup.com",
-    image: "/work/hegazy.png",
+    image: `${BASE_PATH}/work/hegazy.png`,
     imageAlt: "Hegazy Tex bilingual industrial uniform manufacturer site",
   },
 ];
@@ -111,7 +113,7 @@ export const CREDENTIALS = [
   },
   {
     issuer: "ICPC",
-    title: "163rd place",
+    title: "Participant",
     detail: "May online qualifier",
   },
   {
